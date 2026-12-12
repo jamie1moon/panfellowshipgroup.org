@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Balance Sheet">
+  <rect width="512" height="512" rx="96" fill="#2f4858"/>
+  <g stroke="#f6f3ec" stroke-width="16" stroke-linecap="round" fill="none">
+    <!-- central beam -->
+    <line x1="256" y1="150" x2="256" y2="196"/>
+    <line x1="146" y1="176" x2="366" y2="176"/>
+    <!-- suspension cords -->
+    <line x1="146" y1="176" x2="118" y2="238"/>
+    <line x1="146" y1="176" x2="174" y2="238"/>
+    <line x1="366" y1="176" x2="338" y2="238"/>
+    <line x1="366" y1="176" x2="394" y2="238"/>
+  </g>
+  <g fill="none" stroke="#f6f3ec" stroke-width="16" stroke-linecap="round">
+    <!-- left pan -->
+    <path d="M112 238 a34 20 0 0 0 68 0"/>
+    <!-- right pan -->
+    <path d="M332 238 a34 20 0 0 0 68 0"/>
+  </g>
+  <circle cx="256" cy="150" r="16" fill="#f6f3ec"/>
+  <text x="256" y="430" font-family="Georgia, serif" font-size="72" fill="#f6f3ec" text-anchor="middle" opacity="0.85">10</text>
+</svg>

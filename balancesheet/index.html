@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2f4858" />
+<title>Balance Sheet</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-title" content="Balance Sheet" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<style>
+  :root {
+    --ink: #23303a;
+    --deep: #2f4858;
+    --paper: #f6f3ec;
+    --card: #ffffff;
+    --line: #d9d2c4;
+    --accent: #6f8a99;
+    --accent-ink: #2f4858;
+    --chip: #eef2f4;
+    --pos: #5f7d52;        /* the positive side (+) */
+    --pos-soft: #eaf0e6;
+    --neg: #a85c52;        /* the negative side (-) */
+    --neg-soft: #f3e7e4;
+    --muted: #8a8272;
+    --shadow: 0 1px 3px rgba(35,48,58,.12);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 18px;
+    line-height: 1.45;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 20px 18px 72px; }
+  header h1 { font-size: 27px; margin: 4px 0 2px; color: var(--deep); letter-spacing: .2px; }
+  header p.tag {
+    margin: 0 0 16px; font-size: 15.5px; color: var(--accent-ink);
+    font-style: italic; opacity: .9; line-height: 1.4;
+  }
+
+  /* ---- view tabs ---- */
+  .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+  .tab {
+    flex: 1; text-align: center; font: inherit; font-size: 17px; font-weight: 600;
+    background: var(--chip); color: var(--deep); border: 1.5px solid var(--line);
+    border-radius: 999px; padding: 11px; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--deep); color: #fff; border-color: var(--deep); }
+
+  /* ---- date row ---- */
+  .daterow { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .daterow label { font-weight: 600; font-size: 16px; color: var(--deep); }
+  .daterow input[type="date"] {
+    font: inherit; font-size: 17px; padding: 9px 10px; border: 1.5px solid var(--line);
+    border-radius: 10px; background: #fdfcf9; color: var(--ink);
+  }
+  .tally {
+    display: flex; gap: 10px; margin: 4px 0 18px; font-size: 15.5px; font-weight: 600;
+  }
+  .tally .p { color: var(--pos); }
+  .tally .n { color: var(--neg); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 14px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .card h2 {
+    font-size: 19px; margin: 0 0 4px; color: var(--deep);
+  }
+  .card.pos { border-top: 5px solid var(--pos); }
+  .card.neg { border-top: 5px solid var(--neg); }
+  .card h2 .sign { font-size: 22px; }
+  .card .lead { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+
+  .item { border-top: 1px solid var(--line); padding: 10px 0 4px; }
+  .item:first-of-type { border-top: none; }
+  .q {
+    display: flex; align-items: flex-start; gap: 12px; cursor: pointer; user-select: none;
+  }
+  .box {
+    flex: 0 0 auto; width: 26px; height: 26px; border-radius: 7px; margin-top: 1px;
+    border: 2px solid var(--line); background: #fdfcf9; position: relative;
+  }
+  .item.pos .box { border-color: #b9c9b0; }
+  .item.neg .box { border-color: #d8bab3; }
+  .q[aria-pressed="true"] .box::after {
+    content: ""; position: absolute; left: 7px; top: 2px; width: 8px; height: 15px;
+    border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg);
+  }
+  .item.pos .q[aria-pressed="true"] .box { background: var(--pos); border-color: var(--pos); }
+  .item.neg .q[aria-pressed="true"] .box { background: var(--neg); border-color: var(--neg); }
+  .qtext { flex: 1; font-size: 17px; color: var(--ink); }
+  .notebtn {
+    background: none; border: none; color: var(--accent-ink); font: inherit;
+    font-size: 14px; padding: 4px 0 2px 38px; cursor: pointer; opacity: .8;
+  }
+  .note {
+    width: 100%; font: inherit; font-size: 16px; padding: 9px 10px; margin: 2px 0 6px;
+    border: 1.5px solid var(--line); border-radius: 9px; background: #fdfcf9;
+    color: var(--ink); resize: vertical; min-height: 44px;
+  }
+  .note.hidden, .notebtn.hidden { display: none; }
+  textarea:focus, input:focus { outline: none; border-color: var(--accent); }
+
+  /* ---- wellbeing strip ---- */
+  .well { display: flex; flex-wrap: wrap; gap: 12px; }
+  .well .f { flex: 1 1 44%; }
+  .well label { display: block; font-size: 15px; font-weight: 600; color: var(--deep); margin-bottom: 5px; }
+  .well input {
+    width: 100%; font: inherit; font-size: 17px; padding: 10px; border: 1.5px solid var(--line);
+    border-radius: 9px; background: #fdfcf9; color: var(--ink);
+  }
+
+  /* ---- reflections ---- */
+  .refl label { display: block; font-weight: 600; font-size: 16px; color: var(--deep); margin: 14px 0 6px; }
+  .refl label:first-of-type { margin-top: 0; }
+  .refl textarea {
+    width: 100%; font: inherit; font-size: 17px; padding: 11px; border: 1.5px solid var(--line);
+    border-radius: 10px; background: #fdfcf9; color: var(--ink); resize: vertical; min-height: 60px;
+  }
+
+  .actions { display: flex; gap: 10px; margin-top: 4px; }
+  button.primary {
+    flex: 1; font: inherit; font-size: 19px; font-weight: 600; background: var(--deep);
+    color: #fff; border: none; border-radius: 12px; padding: 15px; cursor: pointer;
+  }
+  button.primary:active { opacity: .85; }
+
+  /* ---- history ---- */
+  h2.section {
+    font-size: 20px; color: var(--deep); margin: 6px 0 12px;
+    border-bottom: 1px solid var(--line); padding-bottom: 6px;
+  }
+  .empty { color: var(--muted); font-style: italic; padding: 10px 2px; }
+  .patterns .row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 15.5px; }
+  .patterns .row .lab { color: var(--ink); }
+  .patterns .row .cnt { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .patterns h3 { font-size: 16px; margin: 12px 0 4px; }
+  .patterns h3.p { color: var(--pos); }
+  .patterns h3.n { color: var(--neg); }
+
+  .night {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px; box-shadow: var(--shadow); margin-bottom: 12px;
+  }
+  .night .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; cursor: pointer; }
+  .night .d { font-size: 17px; font-weight: 600; color: var(--deep); }
+  .night .score { font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .night .score .p { color: var(--pos); }
+  .night .score .n { color: var(--neg); }
+  .night .q2 { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+  .night .detail { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 15.5px; }
+  .night .detail.hidden { display: none; }
+  .night .detail ul { margin: 4px 0 10px; padding-left: 20px; }
+  .night .detail li { margin: 2px 0; }
+  .night .detail .h { font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: .4px; }
+  .night .detail .h.p { color: var(--pos); }
+  .night .detail .h.n { color: var(--neg); }
+  .night .detail .txt { white-space: pre-wrap; margin: 3px 0 10px; }
+  .night .del { background: none; border: none; color: #b06a5f; font: inherit; font-size: 14px; cursor: pointer; padding: 6px 0 0; }
+
+  footer.note {
+    margin-top: 34px; font-size: 14px; color: var(--muted); text-align: center; line-height: 1.6;
+  }
+  .saved-flash {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: var(--deep); color: #fff; padding: 12px 20px; border-radius: 999px;
+    font-size: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.25); opacity: 0;
+    transition: opacity .25s; pointer-events: none; z-index: 20;
+  }
+  .saved-flash.show { opacity: 1; }
+  .hidden { display: none; }
+
+  /* ---- review recap (screen 5; installed app only) ---- */
+  .review-recap { display: none; }
+  .review-recap .tally.recap { margin: 10px 0 2px; }
+
+  /* ---- paged screens (installed app only; web stays a scrolling page) ---- */
+  .screen-nav { display: none; }
+  .screen-nav .nav-marker { flex: 1; text-align: center; font-size: 14px; color: var(--muted); }
+  /* In an installed app: one screen at a time, Next/Back paging, tabs along the bottom */
+  body.standalone .screen { display: none; }
+  body.standalone .screen.active { display: block; }
+  body.standalone .review-recap { display: block; }
+  body.standalone .tally { display: none; }   /* the tally moves to the screen-5 recap */
+  body.standalone .screen-nav {
+    display: flex; align-items: center; gap: 10px; margin: 4px 0 14px;
+  }
+  body.standalone .screen-nav #nav-next { flex: 1.4; }
+  body.standalone .screen-nav #nav-back { flex: 1; }
+  body.standalone .screen-nav [hidden] { display: none; }
+  body.standalone .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; margin: 0; z-index: 20;
+    background: var(--card); border-top: 1.5px solid var(--line); gap: 6px;
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 12px rgba(35,48,58,.10);
+  }
+  body.standalone .tab { border-radius: 10px; }
+  body.standalone .wrap { padding-bottom: 104px; }
+  /* ghost (Back) button, only needed in the paged nav */
+  button.ghost {
+    font: inherit; font-size: 16px; background: transparent; color: var(--accent-ink);
+    border: 1.5px solid var(--line); border-radius: 12px; padding: 15px 18px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Balance Sheet</h1>
+    <p class="tag">When we retire at night we constructively review our day. We remember we have ceased fighting anything and anyone &mdash; love and tolerance of others is our code.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tab-tonight" role="tab" aria-selected="true">Tonight</button>
+    <button class="tab" id="tab-history" role="tab" aria-selected="false">History</button>
+  </div>
+
+  <!-- ============ TONIGHT ============ -->
+  <section id="view-tonight">
+    <div class="daterow">
+      <label for="date">The balance sheet for:</label>
+      <input type="date" id="date" />
+    </div>
+    <div class="tally">
+      <span class="p" id="tally-pos">Positive side: 0</span>
+      <span class="n" id="tally-neg">Negative side: 0</span>
+    </div>
+
+    <!-- Screen 1: the negative side -->
+    <div class="screen active" id="screen-1">
+      <section class="card neg" aria-label="The negative side">
+        <h2><span class="sign">&minus;</span> The Negative Side</h2>
+        <p class="lead">Where did I fall short today? Tap any that were true. A tap opens room for a note.</p>
+        <div id="neg-items"></div>
+      </section>
+    </div>
+
+    <!-- Screen 2: the positive side -->
+    <div class="screen" id="screen-2">
+      <section class="card pos" aria-label="The positive side">
+        <h2><span class="sign">+</span> The Positive Side</h2>
+        <p class="lead">What did I put into the day? Tap any that were true.</p>
+        <div id="pos-items"></div>
+      </section>
+    </div>
+
+    <!-- Screen 3: looking after myself -->
+    <div class="screen" id="screen-3">
+      <section class="card" aria-label="Looking after myself">
+        <h2>Looking after myself</h2>
+        <p class="lead">The day in the body &mdash; how I cared for the house I live in.</p>
+        <div class="well">
+          <div class="f"><label for="water">Litres of Water</label><input type="text" id="water" inputmode="decimal" autocomplete="off" placeholder="e.g. 2" /></div>
+          <div class="f"><label for="sleep">Hours of Sleep</label><input type="text" id="sleep" inputmode="decimal" autocomplete="off" placeholder="e.g. 7" /></div>
+          <div class="f"><label for="exercise">Exercise</label><input type="text" id="exercise" autocomplete="off" placeholder="e.g. a walk" /></div>
+          <div class="f"><label for="quality">Quality of Life Today %</label><input type="text" id="quality" inputmode="numeric" autocomplete="off" placeholder="0&ndash;100" /></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Screen 4: journal / gratitude / tomorrow -->
+    <div class="screen" id="screen-4">
+      <section class="card refl" aria-label="Reflections">
+        <h2>Journal &middot; Gratitude &middot; Tomorrow&rsquo;s Plan</h2>
+        <label for="journal">Journal</label>
+        <textarea id="journal" placeholder="A constructive review of the day."></textarea>
+        <label for="gratitude">Gratitude List</label>
+        <textarea id="gratitude" placeholder="What am I grateful for today?"></textarea>
+        <label for="plan">Tomorrow&rsquo;s Action Plan</label>
+        <textarea id="plan" placeholder="On awakening, what do I intend?"></textarea>
+      </section>
+    </div>
+
+    <!-- Screen 5: review the night's tally -> Save -->
+    <div class="screen" id="screen-5">
+      <section class="card review-recap" aria-label="Tonight&rsquo;s tally">
+        <h2>Tonight&rsquo;s balance</h2>
+        <p class="lead">A look back over the two sides before the sheet is saved.</p>
+        <div class="tally recap">
+          <span class="p" id="recap-pos">Positive side: 0</span>
+          <span class="n" id="recap-neg">Negative side: 0</span>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button class="primary" id="save">Save tonight&rsquo;s sheet</button>
+      </div>
+    </div>
+
+    <!-- paged navigation (installed app only; hidden on the web) -->
+    <div class="screen-nav" id="screen-nav">
+      <button class="ghost" id="nav-back" hidden>Back</button>
+      <span class="nav-marker" id="nav-marker">Screen 1 of 5</span>
+      <button class="primary" id="nav-next">Next</button>
+    </div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section id="view-history" class="hidden">
+    <section class="card patterns" id="patterns" aria-label="Patterns across nights">
+      <h2>What Recurs</h2>
+      <div id="patterns-body"></div>
+    </section>
+    <h2 class="section">Past nights</h2>
+    <div id="nights"></div>
+  </section>
+
+  <footer class="note">
+    The Principles of this Step: Stewardship &middot; Perseverance.<br />
+    Everything you enter stays on this device only.
+  </footer>
+</div>
+
+<div class="saved-flash" id="flash">Saved</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORE = "balancesheets.v1";
+
+  // The two sides of the ledger, verbatim from the DSC Daily Balance Sheet form.
+  var NEG = [
+    { k: "resentful",    q: "Were we resentful?" },
+    { k: "selfish",      q: "Were we selfish?" },
+    { k: "dishonest",    q: "Were we dishonest?" },
+    { k: "afraid",       q: "Were we afraid?" },
+    { k: "kept",         q: "Have we kept something to ourselves?" },
+    { k: "selfcentred",  q: "Were we thinking of ourselves most of the time?" },
+    { k: "disturbed",    q: "Were we “disturbed” today?" },
+    { k: "apology",      q: "Do we owe an apology? And if so, to whom?" },
+    { k: "better",       q: "What could we have done better?" },
+    { k: "blame",        q: "Did we blame our feelings on someone else?" },
+    { k: "need10",       q: "Do we need to write a Tenth Step on something?" }
+  ];
+  var POS = [
+    { k: "clean",        q: "Have we stayed clean of our addiction today?" },
+    { k: "kind",         q: "Were we kind?" },
+    { k: "loving",       q: "Were we loving toward all?" },
+    { k: "packed",       q: "What did we pack into life?" },
+    { k: "prayed",       q: "Did we pray and meditate?" },
+    { k: "calledhelp",   q: "Did we call someone we could help today?" },
+    { k: "helpothers",   q: "Did we think of how we could help others?" },
+    { k: "studied",      q: "Did we study literature today?" },
+    { k: "meeting",      q: "Did we go to a meeting today?" },
+    { k: "sponsor",      q: "Did we call our sponsor today?" },
+    { k: "improved",     q: "Did we do anything that is improved over our past?" }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var currentDate = null;
+
+  /* ---------- installed-app vs web browser ----------
+     Installed app (home-screen icon) -> one screen at a time, bottom tab bar.
+     Ordinary web browser -> the single scrolling page, top tabs (unchanged).
+     ?standalone=1 is a preview-only override so the phone mock-up can show
+     the installed-app mode inside an ordinary browser frame. */
+  function detectStandalone() {
+    try {
+      var s = (typeof location !== "undefined" && location.search) ? location.search : "";
+      if (/[?&]standalone=1(?:&|$)/.test(s)) { return true; }
+    } catch (e) {}
+    try { if (navigator && navigator.standalone === true) { return true; } } catch (e) {}
+    try {
+      if (typeof window !== "undefined" && window.matchMedia &&
+          window.matchMedia("(display-mode: standalone)").matches) { return true; }
+    } catch (e) {}
+    return false;
+  }
+  var STANDALONE = detectStandalone();
+
+  // ---------- storage ----------
+  function loadAll() {
+    try { return JSON.parse(localStorage.getItem(STORE)) || {}; }
+    catch (e) { return {}; }
+  }
+  function saveAll(obj) { localStorage.setItem(STORE, JSON.stringify(obj)); }
+
+  // ---------- date helpers ----------
+  function todayISO() {
+    var d = new Date();
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day);
+  }
+  function prettyDate(iso) {
+    // iso: YYYY-MM-DD -> "Tue 29 Sep 2026"
+    var parts = iso.split("-");
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    var mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return days[d.getDay()] + " " + d.getDate() + " " + mon[d.getMonth()] + " " + d.getFullYear();
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  // ---------- build the item rows ----------
+  function buildItems(list, container, cls) {
+    list.forEach(function (item) {
+      var wrap = document.createElement("div");
+      wrap.className = "item " + cls;
+      wrap.setAttribute("data-key", item.k);
+
+      var q = document.createElement("div");
+      q.className = "q";
+      q.setAttribute("role", "button");
+      q.setAttribute("tabindex", "0");
+      q.setAttribute("aria-pressed", "false");
+      q.innerHTML = '<span class="box" aria-hidden="true"></span><span class="qtext">' + esc(item.q) + "</span>";
+
+      var noteBtn = document.createElement("button");
+      noteBtn.className = "notebtn";
+      noteBtn.type = "button";
+      noteBtn.textContent = "+ note";
+
+      var note = document.createElement("textarea");
+      note.className = "note hidden";
+      note.setAttribute("placeholder", "A word or two, if it helps.");
+
+      var toggle = function () {
+        var on = q.getAttribute("aria-pressed") === "true";
+        q.setAttribute("aria-pressed", on ? "false" : "true");
+        updateTally();
+      };
+      q.addEventListener("click", toggle);
+      q.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+      });
+      noteBtn.addEventListener("click", function () {
+        note.classList.remove("hidden");
+        noteBtn.classList.add("hidden");
+        note.focus();
+      });
+
+      wrap.appendChild(q);
+      wrap.appendChild(noteBtn);
+      wrap.appendChild(note);
+      container.appendChild(wrap);
+    });
+  }
+
+  buildItems(NEG, $("neg-items"), "neg");
+  buildItems(POS, $("pos-items"), "pos");
+
+  // ---------- live tally ----------
+  function countOn(containerId) {
+    var n = 0;
+    var qs = $(containerId).querySelectorAll('.q[aria-pressed="true"]');
+    return qs.length;
+  }
+  function updateTally() {
+    var np = countOn("pos-items"), nn = countOn("neg-items");
+    $("tally-pos").textContent = "Positive side: " + np;
+    $("tally-neg").textContent = "Negative side: " + nn;
+    // the screen-5 recap mirrors the live tally (installed-app review screen)
+    if ($("recap-pos")) { $("recap-pos").textContent = "Positive side: " + np; }
+    if ($("recap-neg")) { $("recap-neg").textContent = "Negative side: " + nn; }
+  }
+
+  // ---------- form <-> DOM ----------
+  function readItems(container) {
+    var out = {};
+    Array.prototype.slice.call(container.querySelectorAll(".item")).forEach(function (it) {
+      var on = it.querySelector(".q").getAttribute("aria-pressed") === "true";
+      var note = it.querySelector(".note").value.trim();
+      if (on || note) { out[it.getAttribute("data-key")] = { on: on, note: note }; }
+    });
+    return out;
+  }
+  function writeItems(container, data) {
+    data = data || {};
+    Array.prototype.slice.call(container.querySelectorAll(".item")).forEach(function (it) {
+      var key = it.getAttribute("data-key");
+      var rec = data[key] || { on: false, note: "" };
+      it.querySelector(".q").setAttribute("aria-pressed", rec.on ? "true" : "false");
+      var note = it.querySelector(".note");
+      var btn = it.querySelector(".notebtn");
+      note.value = rec.note || "";
+      if (rec.note) { note.classList.remove("hidden"); btn.classList.add("hidden"); }
+      else { note.classList.add("hidden"); btn.classList.remove("hidden"); }
+    });
+  }
+
+  function collect() {
+    return {
+      date: currentDate,
+      ts: new Date().toISOString(),
+      neg: readItems($("neg-items")),
+      pos: readItems($("pos-items")),
+      water: $("water").value.trim(),
+      sleep: $("sleep").value.trim(),
+      exercise: $("exercise").value.trim(),
+      quality: $("quality").value.trim(),
+      journal: $("journal").value.trim(),
+      gratitude: $("gratitude").value.trim(),
+      plan: $("plan").value.trim()
+    };
+  }
+
+  function isEmpty(s) {
+    if (!s) { return true; }
+    if (Object.keys(s.neg).length || Object.keys(s.pos).length) { return false; }
+    return !(s.water || s.sleep || s.exercise || s.quality || s.journal || s.gratitude || s.plan);
+  }
+
+  function fillForm(sheet) {
+    sheet = sheet || {};
+    writeItems($("neg-items"), sheet.neg);
+    writeItems($("pos-items"), sheet.pos);
+    $("water").value = sheet.water || "";
+    $("sleep").value = sheet.sleep || "";
+    $("exercise").value = sheet.exercise || "";
+    $("quality").value = sheet.quality || "";
+    $("journal").value = sheet.journal || "";
+    $("gratitude").value = sheet.gratitude || "";
+    $("plan").value = sheet.plan || "";
+    updateTally();
+  }
+
+  function loadDate(iso) {
+    currentDate = iso;
+    $("date").value = iso;
+    fillForm(loadAll()[iso]);
+  }
+
+  // Commit current form to storage (silent). Empty sheets are not stored / are cleared.
+  function commit() {
+    if (!currentDate) { return; }
+    var all = loadAll();
+    var sheet = collect();
+    if (isEmpty(sheet)) { delete all[currentDate]; }
+    else { all[currentDate] = sheet; }
+    saveAll(all);
+  }
+
+  // ---------- flash ----------
+  var flashTimer;
+  function flash(msg) {
+    var f = $("flash");
+    f.textContent = msg;
+    f.classList.add("show");
+    window.clearTimeout(flashTimer);
+    flashTimer = window.setTimeout(function () { f.classList.remove("show"); }, 1400);
+  }
+
+  // ---------- history ----------
+  var labelFor = {};
+  NEG.concat(POS).forEach(function (i) { labelFor[i.k] = i.q; });
+
+  function renderPatterns(sheets) {
+    var body = $("patterns-body");
+    var dates = Object.keys(sheets);
+    if (dates.length < 2) {
+      body.innerHTML = '<p class="empty">After a few nights, the items that keep coming back &mdash; on both sides &mdash; will show here.</p>';
+      return;
+    }
+    var negCount = {}, posCount = {};
+    dates.forEach(function (d) {
+      var s = sheets[d];
+      Object.keys(s.neg || {}).forEach(function (k) { if (s.neg[k].on) { negCount[k] = (negCount[k] || 0) + 1; } });
+      Object.keys(s.pos || {}).forEach(function (k) { if (s.pos[k].on) { posCount[k] = (posCount[k] || 0) + 1; } });
+    });
+    var total = dates.length;
+    function rows(counts, top) {
+      var arr = Object.keys(counts).map(function (k) { return { k: k, c: counts[k] }; });
+      arr.sort(function (a, b) { return b.c - a.c; });
+      arr = arr.slice(0, top);
+      if (!arr.length) { return '<p class="empty">Nothing yet.</p>'; }
+      return arr.map(function (r) {
+        return '<div class="row"><span class="lab">' + esc(labelFor[r.k] || r.k) +
+          '</span><span class="cnt">' + r.c + " of " + total + " nights</span></div>";
+      }).join("");
+    }
+    body.innerHTML =
+      '<h3 class="n">Recurring on the negative side</h3>' + rows(negCount, 5) +
+      '<h3 class="p">Steady on the positive side</h3>' + rows(posCount, 5);
+  }
+
+  function detailList(items, side) {
+    var keys = Object.keys(items || {});
+    var on = keys.filter(function (k) { return items[k].on; });
+    var notes = keys.filter(function (k) { return items[k].note; });
+    var html = "";
+    if (on.length) {
+      html += '<div class="h ' + side + '">' + (side === "n" ? "Negative side" : "Positive side") + '</div><ul>';
+      on.forEach(function (k) {
+        html += "<li>" + esc(labelFor[k] || k) + (items[k].note ? " &mdash; <i>" + esc(items[k].note) + "</i>" : "") + "</li>";
+      });
+      html += "</ul>";
+    }
+    // notes on un-ticked items (open questions people answer in the note)
+    notes.forEach(function (k) {
+      if (items[k].on) { return; }
+      html += '<div class="h ' + side + '">' + esc(labelFor[k] || k) + '</div><div class="txt">' + esc(items[k].note) + "</div>";
+    });
+    return html;
+  }
+
+  function renderNights(sheets) {
+    var box = $("nights");
+    box.innerHTML = "";
+    var dates = Object.keys(sheets).sort().reverse();
+    if (!dates.length) {
+      box.innerHTML = '<p class="empty">No balance sheets saved yet. Tonight is a good place to start.</p>';
+      return;
+    }
+    dates.forEach(function (iso) {
+      var s = sheets[iso];
+      var np = Object.keys(s.pos || {}).filter(function (k) { return s.pos[k].on; }).length;
+      var nn = Object.keys(s.neg || {}).filter(function (k) { return s.neg[k].on; }).length;
+
+      var div = document.createElement("div");
+      div.className = "night";
+      var detail = "";
+      detail += detailList(s.pos, "p");
+      detail += detailList(s.neg, "n");
+      var body = [];
+      if (s.quality) { body.push("<b>Quality of Life:</b> " + esc(s.quality) + "%"); }
+      if (s.water) { body.push("<b>Water:</b> " + esc(s.water) + " L"); }
+      if (s.sleep) { body.push("<b>Sleep:</b> " + esc(s.sleep) + " h"); }
+      if (s.exercise) { body.push("<b>Exercise:</b> " + esc(s.exercise)); }
+      if (body.length) { detail += '<div class="txt">' + body.join(" &nbsp;&middot;&nbsp; ") + "</div>"; }
+      if (s.journal) { detail += '<div class="h">Journal</div><div class="txt">' + esc(s.journal) + "</div>"; }
+      if (s.gratitude) { detail += '<div class="h">Gratitude</div><div class="txt">' + esc(s.gratitude) + "</div>"; }
+      if (s.plan) { detail += '<div class="h">Tomorrow&rsquo;s plan</div><div class="txt">' + esc(s.plan) + "</div>"; }
+      if (!detail) { detail = '<p class="empty">Saved, with no items marked.</p>'; }
+
+      div.innerHTML =
+        '<div class="head" role="button" tabindex="0">' +
+          '<span class="d">' + prettyDate(iso) + "</span>" +
+          '<span class="score"><span class="p">+' + np + "</span> / <span class=\"n\">&minus;" + nn + "</span></span>" +
+        "</div>" +
+        '<div class="q2">Tap to open &middot; ' + (s.quality ? "Quality " + esc(s.quality) + "% " : "") + "</div>" +
+        '<div class="detail hidden">' + detail +
+          '<button class="del" data-iso="' + iso + '">Delete this night</button>' +
+        "</div>";
+
+      var head = div.querySelector(".head");
+      var det = div.querySelector(".detail");
+      var openToggle = function () { det.classList.toggle("hidden"); };
+      head.addEventListener("click", openToggle);
+      head.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openToggle(); }
+      });
+      div.querySelector(".del").addEventListener("click", function () {
+        if (!window.confirm("Delete the balance sheet for " + prettyDate(iso) + "?")) { return; }
+        var all = loadAll();
+        delete all[iso];
+        saveAll(all);
+        if (iso === currentDate) { fillForm(null); }
+        renderHistory();
+      });
+
+      box.appendChild(div);
+    });
+  }
+
+  function renderHistory() {
+    var sheets = loadAll();
+    renderPatterns(sheets);
+    renderNights(sheets);
+  }
+
+  // ---------- paged screens (installed app) ----------
+  var SCREENS = ["screen-1", "screen-2", "screen-3", "screen-4", "screen-5"];
+  var curScreen = 1;
+  function showScreen(n) {
+    if (n < 1) { n = 1; }
+    if (n > SCREENS.length) { n = SCREENS.length; }
+    curScreen = n;
+    SCREENS.forEach(function (id, i) { $(id).classList.toggle("active", (i + 1) === n); });
+    $("nav-back").hidden = (n === 1);
+    $("nav-next").hidden = (n === SCREENS.length); // last screen: the Save button takes over
+    $("nav-marker").textContent = "Screen " + n + " of " + SCREENS.length;
+    if (STANDALONE && window.scrollTo) { window.scrollTo({ top: 0, behavior: "auto" }); }
+  }
+  $("nav-next").addEventListener("click", function () { showScreen(curScreen + 1); });
+  $("nav-back").addEventListener("click", function () { showScreen(curScreen - 1); });
+
+  // ---------- view switching ----------
+  function showTonight() {
+    $("tab-tonight").setAttribute("aria-selected", "true");
+    $("tab-history").setAttribute("aria-selected", "false");
+    $("view-tonight").classList.remove("hidden");
+    $("view-history").classList.add("hidden");
+  }
+  function showHistory() {
+    commit();
+    $("tab-tonight").setAttribute("aria-selected", "false");
+    $("tab-history").setAttribute("aria-selected", "true");
+    $("view-tonight").classList.add("hidden");
+    $("view-history").classList.remove("hidden");
+    renderHistory();
+  }
+
+  $("tab-tonight").addEventListener("click", showTonight);
+  $("tab-history").addEventListener("click", showHistory);
+
+  // ---------- date change ----------
+  $("date").addEventListener("change", function () {
+    commit();                       // keep what was on screen for the old date
+    var v = $("date").value || todayISO();
+    loadDate(v);
+    if (STANDALONE) { showScreen(1); }
+  });
+
+  // ---------- save ----------
+  $("save").addEventListener("click", function () {
+    commit();
+    flash("Saved");
+    if (STANDALONE) { showScreen(1); }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  // ---------- boot ----------
+  loadDate(todayISO());
+
+  // ---------- installed-app layout ----------
+  if (STANDALONE) {
+    document.body.classList.add("standalone");
+    showScreen(1);
+  }
+
+  // ---------- test hook (no effect on the UI) ----------
+  window.__balancesheet = {
+    STORE: STORE,
+    loadAll: loadAll, saveAll: saveAll,
+    collect: collect, isEmpty: isEmpty,
+    countOn: countOn, updateTally: updateTally,
+    renderHistory: renderHistory,
+    standalone: STANDALONE,
+    showScreen: showScreen,
+    curScreen: function () { return curScreen; },
+    screenCount: SCREENS.length,
+    loadDate: loadDate
+  };
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () { /* offline still fine */ });
+    });
+  }
+})();
+</script>
+</body>
+</html>
