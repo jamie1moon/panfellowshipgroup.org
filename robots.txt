@@ -1,3 +1,2 @@
 User-agent: *
-Disallow: /
-# rebuild 16 Dec
+Allow: /
