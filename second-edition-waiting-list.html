@@ -61,15 +61,15 @@
   <div class="wrap">
     <!--
       ================================================================
-      SINK / BACKEND: NOT WIRED YET. Staged for Jamie's release.
-      At deploy the action becomes:
-          action="https://formsubmit.co/jamie@hpretreats.org"
-      and Jamie clicks the one-time Formsubmit activation link (Rule 110;
-      Mailroom triages). Kept as a dead "#" so the page CANNOT send.
-      Same pattern as download-request.html.
+      SINK / BACKEND: WIRED 20 Dec 2026 to the Formsubmit autoresponder.
+      The FIRST live submission triggers Formsubmit's one-time activation
+      email to jamie@hpretreats.org; it must be clicked once (Rule 110;
+      Mailroom triages) before names flow. Until the live site is
+      re-deployed with this build, the public page still shows the old
+      dead "#" form.
       ================================================================
     -->
-    <form class="drf" action="#" method="POST">
+    <form class="drf" action="https://formsubmit.co/jamie@hpretreats.org" method="POST">
       <input type="hidden" name="_subject" value="Pan: Second Edition waiting list, someone joined">
       <input type="hidden" name="_captcha" value="false">
       <input type="hidden" name="_template" value="table">
